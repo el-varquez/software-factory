@@ -83,19 +83,23 @@ On the first run, setup asks these questions. A flag answers its question, and E
 
 The model accepts `opus`, `sonnet`, `haiku` or a full model id. The effort accepts `low`, `medium`, `high`, `xhigh` or `max`.
 
-These flags run setup without questions:
+After those questions, setup asks where the sessions should open. It asks on every run. Type the number of your choice. Enter has no default there. On Windows the choices are 1 Windows Terminal, 2 Claude Code Desktop and 3 not now. On macOS they are 1 Terminal, 2 tmux, 3 Claude Code Desktop and 4 not now. `--launch` answers this question, and with `--yes` it is not asked.
+
+Flags answer the questions above. `--yes` and `--dry-run` change how setup runs. Together, `--projects`, `--user-name` and `--yes` leave no question. `--user-name` is not needed once there is a config file.
 
 | Flag | What it does |
 |---|---|
-| `--projects <dir>` | the projects folder |
-| `--user-name <name>` | your name |
-| `--workers <n>` | the number of workers, 1 to 6 |
-| `--worker-names a,b,c` | the worker names, comma-separated |
-| `--yes` | accepts every default and offers no fixes. With no `--user-name` and no config file, setup stops. With `--yes`, setup opens no sessions unless `--launch` is given too. |
-| `--launch none\|terminal\|tmux\|desktop` | where the sessions open after setup. `none` opens nothing. |
-| `--dry-run` | prints every planned write, backup and launch command. It writes nothing and offers no fixes. |
+| `--projects <dir>` | answers the projects folder question |
+| `--user-name <name>` | answers the name question |
+| `--workers <n>` | answers the worker count question, 1 to 6 |
+| `--worker-names a,b,c` | answers the worker names question, comma-separated, and the worker count question too |
+| `--yes` | accepts every default and offers no fixes, so a missing tool stops setup. With no `--user-name` and no config file, setup stops. With `--yes`, setup opens no sessions unless `--launch` is given too. |
+| `--launch none\|terminal\|tmux\|desktop` | answers the question where the sessions should open. `none` opens nothing. |
+| `--dry-run` | prints every planned write, backup and launch command. It still asks its questions, writes nothing and offers no fixes. |
 
 Models and efforts have no flag. Change them in the config file.
+
+Put the flags after `--`, as the example below does. npm keeps some flags for itself: `npm run setup --dry-run`, without the `--`, starts setup for real.
 
 This example sets up `~/projects` for Ana with every default and opens nothing. Create the folder first, since it must exist:
 
@@ -123,7 +127,7 @@ Setup writes these into the projects folder:
 
 Before setup changes a file, it copies the old one to `<projects>/.factory/backups/<YYYY-MM-DD-HHmmss>/`, at the same path relative to the projects folder. It prints `Kept your old copy as <backup path>`.
 
-Running setup again with the same config changes nothing. Every file is reported as `Unchanged`, and no backup is made.
+Running setup again with the same config changes nothing and makes no backup. It prints `Unchanged` for the files it writes itself, but no line for `CLAUDE.md`, `settings.json` and `status.json` when they need no change.
 
 After you run `git pull` in the clone, run setup again with the same `--projects` folder.
 
@@ -135,7 +139,7 @@ Setup keeps the settings in `<projects>/.factory/config.json`. To change one, ed
 npm run setup -- --projects <dir>
 ```
 
-Setup reads the edited file, asks no questions, and rewrites only the files that change.
+Setup reads the edited file and asks no questions about the config. It still asks where the sessions should open, unless `--launch` or `--yes` is given. It rewrites only the files that change.
 
 | Key | What it is | Default |
 |---|---|---|
@@ -220,10 +224,11 @@ A message from a session in another class is held. Desktop cannot show the appro
 
 ## Remove it
 
-1. Copy back any old file you want from `<projects>/.factory/backups/`. Then delete `<projects>/.factory/`.
-2. Delete `<projects>/.claude/factory/`, the three agent files `plan-builder.md`, `builder.md` and `pr-reviewer.md` in `<projects>/.claude/agents/`, and `<projects>/.claude/skills/software-factory-board/`.
-3. Take the import line out of `<projects>/CLAUDE.md`, and take `FACTORY_DIR` out of `env` in `<projects>/.claude/settings.json`.
-4. Delete `<projects>/plans/` only if you do not want its plan files.
+1. Delete the factory's own files: `<projects>/.claude/factory/`, the three agent files `plan-builder.md`, `builder.md` and `pr-reviewer.md` in `<projects>/.claude/agents/`, and `<projects>/.claude/skills/software-factory-board/`.
+2. Take the import line out of `<projects>/CLAUDE.md`, and take `FACTORY_DIR` out of `env` in `<projects>/.claude/settings.json`.
+3. Copy back the files you had before setup, if any. For each one, your copy is in the oldest folder of `<projects>/.factory/backups/` that holds it. Later backups hold the factory's version. For example, your own `builder.md` goes back to `<projects>/.claude/agents/`. Do not copy back `CLAUDE.md` or `settings.json`: setup only added a line or a value to them, and step 2 took it out.
+4. Delete `<projects>/.factory/` last, because it holds the only backups.
+5. Delete `<projects>/plans/` only if you do not want its plan files.
 
 ## Licence
 
