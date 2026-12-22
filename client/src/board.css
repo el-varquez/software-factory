@@ -1,0 +1,81 @@
+.cut {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  white-space: pre;
+}
+
+.header .cut-inline {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.header .dot {
+  position: relative;
+  top: -1px;
+}
+
+.cut-inline {
+  display: inline-block;
+  max-width: 280px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+.flow {
+  filter: drop-shadow(0 0 3px #46C37B);
+  animation: flow-fade 3s ease-in forwards;
+}
+
+.flow path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: flow-light 0.7s ease-out forwards;
+}
+
+.working {
+  stroke: #46C37B;
+  stroke-width: 2.5;
+  stroke-dasharray: 0.3 1;
+  stroke-dashoffset: 0.3;
+  filter: drop-shadow(0 0 3px #46C37B);
+  animation: working-run 1.6s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .working {
+    stroke-dasharray: none;
+    animation: none;
+  }
+}
+
+@keyframes working-run {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+@keyframes flow-light {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes flow-fade {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
