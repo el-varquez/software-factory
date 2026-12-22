@@ -277,6 +277,14 @@ test('the rules hold today\'s subagent rules', async () => {
   assertHolds(textAt(files, PLAN_BUILDER_PATH), 'fixes only those gaps', PLAN_BUILDER_PATH);
 });
 
+test('workflow.md says how a PR merges without CI', async () => {
+  const files = await factoryFilesOf(configOf());
+  const workflow = textAt(files, WORKFLOW_PATH);
+  for (const fragment of ['gh pr checks', 'no CI']) {
+    assertHolds(workflow, fragment, WORKFLOW_PATH);
+  }
+});
+
 test('agent frontmatter carries the config', async () => {
   const files = await factoryFilesOf(configOf());
   assert.equal(frontmatterOf(textAt(files, PLAN_BUILDER_PATH)).model, 'sonnet');

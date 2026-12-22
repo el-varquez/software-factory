@@ -27,7 +27,10 @@
 - Fix round: CHANGES go to the worker, who fixes them on the same draft. A fresh reviewer checks the fix. After that first fix round, only a Critical finding holds the merge. Other findings go to the Adviser as follow-ups.
 - Pass: on PASS the Reviewer marks the draft ready, which runs its CI once, and watches that run until it ends. When it ends green, the Reviewer merges without waiting to be asked.
 - Failed CI: a CI failure after that goes back to the worker, and the Reviewer checks only that fix.
-- Merge: on PASS with green CI, the Reviewer checks that the head is still the reviewed commit, or that commit plus a CI fix it has checked. It then merges at the reviewed head with `gh pr merge <n> -R <owner>/<repo> --merge`, and tells the Orchestrator and the worker.
+- Earlier green run: a check run that is already green at the reviewed head counts as its CI.
+- No CI: when `gh pr checks <n> -R <owner>/<repo>` shows no check for the reviewed head two minutes after the PR is marked ready, the repo has no CI for it. The Reviewer asks the worker to run the repo's full tests at that head, and to list each command with its result in the PR body. The Reviewer merges on PASS when all of them passed.
+- No tests: when the repo has no tests either, the Reviewer merges on PASS, and says so when it tells the Orchestrator about the merge.
+- Merge: on PASS with green CI, or as the No CI and No tests rules allow, the Reviewer checks that the head is still the reviewed commit, or that commit plus a CI fix it has checked. It then merges at the reviewed head with `gh pr merge <n> -R <owner>/<repo> --merge`, and tells the Orchestrator and the worker.
 - Blocked merge: if branch protection blocks a merge, the Reviewer reports it to the Orchestrator and never forces it.
 - Branches: branches are never deleted, merged or not, unless {{userName}} says so.
 - After merge: the Reviewer watches what the merge sets off on `{{mainBranch}}`, and tells the Orchestrator if any of it fails.
