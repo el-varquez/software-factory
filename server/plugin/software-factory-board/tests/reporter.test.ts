@@ -9,7 +9,7 @@ const REGISTRY = `${HOME}/.claude/sessions`
 const LANE_FILE = `${FACTORY}/lanes/Worker-2.json`
 const WORKER_1_FILE = `${FACTORY}/lanes/Worker-1.json`
 const NOW = 1_800_000_000_000
-const slashed = (path: string) => path.replaceAll('\\', '/')
+const asWritten = (path: string) => path.replaceAll('\\', '/').replace(/^.+(?=C:\/)/, '')
 
 const FACTORY_ENV: Record<string, string> = { FACTORY_DIR: FACTORY, USERPROFILE: HOME }
 const FACTORY_CONFIG = '{"workers":["Worker-1","Worker-2","Worker-3"],"board":{"port":4317,"repos":["acme/web"]}}'
@@ -82,9 +82,9 @@ function aWorkerSession(on: On, options: SessionOptions = {}) {
   on('session.id', () => ({ value: 'w2' }))
   on('clock.now', () => ({ value: clock.now }))
   on('fs.list', () => ({ value: registry().map(row => ({ name: `${row.sessionId}.json`, kind: 'file' as const, size: 80, mtimeMs: NOW, isLink: false })) }))
-  on('fs.read', (_$, e) => ({ value: textAt(slashed(e.path)) }))
+  on('fs.read', (_$, e) => ({ value: textAt(asWritten(e.path)) }))
   on('fs.write', (_$, e) => {
-    const path = slashed(e.path)
+    const path = asWritten(e.path)
     writes.push(path)
     files[path] = e.text
     return { value: undefined }
@@ -105,7 +105,7 @@ function aWorkerSession(on: On, options: SessionOptions = {}) {
   on('session.usage', () => ({ value: { id: 'w2', startedAt: NOW, context: { tokens: 182_000, window: 1_000_000, percent: 18 }, rateLimits: [], version: '2.1.327' } }))
   on('prompt.attachment', (_$, e) => ({ text: e.text }))
   return {
-    laneFile: (path = LANE_FILE) => JSON.parse(files[slashed(path)]!) as Lane,
+    laneFile: (path = LANE_FILE) => JSON.parse(files[asWritten(path)]!) as Lane,
     writes,
     logs,
     clock,

@@ -8,7 +8,7 @@ const FACTORY = 'C:/work/projects/.factory'
 const HOME = 'C:/fake-home'
 const LANE_FILE = `${FACTORY}/lanes/Worker-2.json`
 const NOW = 1_800_000_000_000
-const slashed = (path: string) => path.replaceAll('\\', '/')
+const asWritten = (path: string) => path.replaceAll('\\', '/').replace(/^.+(?=C:\/)/, '')
 
 const FACTORY_ENV: Record<string, string> = { FACTORY_DIR: FACTORY, USERPROFILE: HOME }
 const FACTORY_CONFIG = '{"workers":["Worker-1","Worker-2","Worker-3"],"board":{"port":4317,"repos":["acme/web"]}}'
@@ -44,9 +44,9 @@ function aWorkerSession(on: On, agents: () => AgentInfo[]) {
   on('session.id', () => ({ value: 'w2' }))
   on('clock.now', () => ({ value: NOW }))
   on('fs.list', () => ({ value: [{ name: '4242.json', kind: 'file', size: 80, mtimeMs: NOW, isLink: false }] }))
-  on('fs.read', (_$, e) => ({ value: files[slashed(e.path)] ?? '' }))
+  on('fs.read', (_$, e) => ({ value: files[asWritten(e.path)] ?? '' }))
   on('fs.write', (_$, e) => {
-    files[slashed(e.path)] = e.text
+    files[asWritten(e.path)] = e.text
     return { value: undefined }
   })
   on('ui.log', () => ({ value: undefined }))
