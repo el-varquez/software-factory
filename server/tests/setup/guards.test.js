@@ -41,6 +41,10 @@ function configProblemOf(folder) {
   return `${folder} is Claude Code's own config folder or inside it. Pick another projects folder.`;
 }
 
+function ownClaudeProblemOf(ownClaude) {
+  return `${ownClaude} is Claude Code's own config folder. Pick another projects folder.`;
+}
+
 function cloneProblemOf(folder) {
   return `${folder} is this repository or inside it. Pick another projects folder.`;
 }
@@ -99,6 +103,41 @@ test('the Claude config folder and a folder inside it are refused', async () => 
   await mkdir(insideElsewhere, { recursive: true });
   const configDir = configDirOf({ CLAUDE_CONFIG_DIR: elsewhere }, home);
   assert.equal(problemOf(insideElsewhere, { configDir }), configProblemOf(insideElsewhere));
+});
+
+test('a folder whose own .claude is the Claude config folder is refused', async () => {
+  const own = path.join(root, 'own');
+  const ownClaude = path.join(own, '.claude');
+  await mkdir(ownClaude, { recursive: true });
+  assert.equal(problemOf(own, { configDir: ownClaude }), ownClaudeProblemOf(ownClaude));
+
+  const linked = path.join(root, 'linked');
+  const linkedClaude = path.join(linked, '.claude');
+  const configApart = path.join(root, 'config-apart');
+  await mkdir(linked);
+  await mkdir(configApart);
+  await symlink(configApart, linkedClaude, 'junction');
+  assert.equal(problemOf(linked, { configDir: configApart }), ownClaudeProblemOf(linkedClaude));
+  assert.equal(problemOf(linked, { configDir: linkedClaude }), ownClaudeProblemOf(linkedClaude));
+
+  assert.equal(
+    projectsFolderProblemOf('C:\\WORK\\X', {
+      home: 'C:\\work\\home',
+      configDir: 'c:\\work\\x\\.claude',
+      cloneDir: 'C:\\work\\repo',
+      platform: 'win32',
+      exists: () => true,
+    }),
+    ownClaudeProblemOf('C:\\WORK\\X\\.claude'),
+  );
+});
+
+test('a folder with an ordinary .claude of its own passes', async () => {
+  const ordinary = path.join(root, 'ordinary');
+  const configBeside = path.join(root, 'config-beside');
+  await mkdir(path.join(ordinary, '.claude'), { recursive: true });
+  await mkdir(configBeside);
+  assert.equal(problemOf(ordinary, { configDir: configBeside }), null);
 });
 
 test('the clone and a folder inside it are refused', async () => {

@@ -318,6 +318,25 @@ describe('setup end to end', { concurrency: 4 }, () => {
     assert.deepEqual(await readdir(projects), [], outputOf(result));
   });
 
+  test('a projects folder that holds the Claude config folder is refused', async () => {
+    const box = await sandboxOf();
+    const claudeFolder = path.join(box.projects, '.claude');
+    box.env.CLAUDE_CONFIG_DIR = claudeFolder;
+    await writeIn(box.projects, '.claude/settings.json', '{"env": {}}\n');
+    const before = await treeOf(box.projects);
+    const result = await runSetupOf(['--projects', box.projects, ...YES_ARGS], box);
+    const lines = linesOf(result.stdout);
+    assert.equal(result.code, 1, outputOf(result));
+    assert.ok(
+      lines.includes(
+        `${claudeFolder} is Claude Code's own config folder. Pick another projects folder.`,
+      ),
+      outputOf(result),
+    );
+    assert.equal(countOf(lines, STOP_LINE), 1, outputOf(result));
+    assert.deepEqual(await treeOf(box.projects), before, outputOf(result));
+  });
+
   test('a git identity of the projects folder counts', async () => {
     const box = await sandboxOf({ gitIdentity: false });
     const git = createProcesses({ env: box.env, platform: process.platform });

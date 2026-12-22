@@ -22,6 +22,10 @@ export function projectsFolderProblemOf(folder, { home, configDir, cloneDir, pla
   if (place.isWithin(folder, configDir)) {
     return `${folder} is Claude Code's own config folder or inside it. Pick another projects folder.`;
   }
+  const ownClaudeFolder = place.childOf(folder, '.claude');
+  if (place.isSame(ownClaudeFolder, configDir)) {
+    return `${ownClaudeFolder} is Claude Code's own config folder. Pick another projects folder.`;
+  }
   if (place.isWithin(folder, cloneDir)) {
     return `${folder} is this repository or inside it. Pick another projects folder.`;
   }
@@ -42,6 +46,7 @@ function placeOf(platform) {
       ),
     isSame: (left, right) => keyOf(left) === keyOf(right),
     isWithin: (child, parent) => isWithinPath(keyOf(child), keyOf(parent), pathApi),
+    childOf: (parent, name) => pathApi.join(parent, name),
   };
 }
 

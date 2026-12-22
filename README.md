@@ -62,7 +62,8 @@ npm run setup
 Setup asks for the projects folder, unless you give it with `--projects`. The folder must already exist. `~` works only where your shell expands it, so at setup's own question, and on Windows, type the whole path, such as `C:\work\projects`. Setup refuses:
 
 - your home folder, or a drive or filesystem root;
-- your Claude config folder (`~/.claude`), or a folder inside it;
+- your Claude config folder (`~/.claude`, or the one `CLAUDE_CONFIG_DIR` names), or a folder inside it;
+- a folder whose own `.claude` is that config folder;
 - the clone, or a folder inside it.
 
 On Windows, the path must not contain `"` or `;`.
