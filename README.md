@@ -216,6 +216,7 @@ A message from a session in another class is held. Desktop cannot show the appro
 - The Board plugin does not run in Claude Code Desktop WSL or SSH sessions.
 - A message from a session in another permission-mode class is held.
 - If you set `CLAUDE_CODE_EFFORT_LEVEL` yourself, it wins over every effort level in the config, including those of the subagents.
+- On macOS, setup and the launchers are covered by automated tests only. Nobody has run the whole factory by hand on a Mac yet.
 
 ## Remove it
 
