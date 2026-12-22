@@ -27,7 +27,15 @@ const EXPECTED_PATHS = [
 ];
 const AGENT_PATHS = [PLAN_BUILDER_PATH, BUILDER_PATH, PR_REVIEWER_PATH];
 const RULE_FILES = ['sessions.md', 'workflow.md', 'critical.md', 'subagents.md'];
-const MODEL_NAMES = ['modela', 'modelb', 'modelc', 'modeld', 'modele', 'modelf', 'modelg'];
+const MODEL_RULES = [
+  'plan builders run on modela.',
+  'Two exceptions run on modelb:',
+  'builders run on modelc at low effort',
+  'the next fixes run on modeld.',
+  'reviewers run on modele, or on modelf for a docs-only PR.',
+  'lookups run on modelg.',
+  'raise a docs-only reviewer to modele,',
+];
 const MODEL_WORDS = ['opus', 'sonnet', 'haiku'];
 const REMOVED_ITEMS = [
   'design reference',
@@ -126,10 +134,9 @@ function assertCriticalCarriesDefaults(critical) {
 }
 
 function assertSubagentsCarryModels(subagents) {
-  for (const model of MODEL_NAMES) {
-    assertHolds(subagents, model, SUBAGENTS_PATH);
+  for (const fragment of MODEL_RULES) {
+    assertHolds(subagents, fragment, SUBAGENTS_PATH);
   }
-  assertHolds(subagents, 'at low effort', SUBAGENTS_PATH);
   const lower = subagents.toLowerCase();
   for (const word of MODEL_WORDS) {
     assert.ok(!lower.includes(word), `${SUBAGENTS_PATH} holds no ${word}`);

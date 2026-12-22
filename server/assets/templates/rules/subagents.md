@@ -12,7 +12,7 @@
 - Lookups: an `Explore` agent does the reading and returns the answer, such as every caller of a function. Independent lookups run at the same time.
 - Briefs: name the exact inputs: the task and its spec, the PR and its head commit, or the slice and, for a fix, the failing output; the plan path; the files. Tell the subagent to read only those, and state what to return.
 - Fresh every time: every subagent (plan builder, builder, reviewer, lookup) ends when it returns and is never resumed, so each plan, slice, fix and review starts in a new one. An error goes to a new subagent that fixes that error only.
-- Model: each model is passed as the Agent tool's `model`.
+- Model: the `plan-builder`, `builder` and `pr-reviewer` definitions set their usual models, so a session passes no `model` for those. It passes the Agent tool's `model` in four cases only: the plan builder exceptions below, the fixes after two failed ones, the reviewer of a docs-only PR, and every lookup.
 - Builder model: builders run on {{builderModel}} at {{builderEffort}} effort, set in the `builder` definition.
 - Reviewer model: reviewers run on {{reviewerModel}}, or on {{docsReviewerModel}} for a docs-only PR. The plan names the PR's reviewer model.
 - Critical models: Critical slices and their reviewers run on the same models. The plan still marks each Critical slice for the Reviewer's attention. The Reviewer session confirms each finding and gives every verdict, so a model never reviews its own build.
