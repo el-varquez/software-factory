@@ -1,12 +1,13 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = fileURLToPath(new URL('../../src/checks/privacy.js', import.meta.url));
+const CHECKS_DIR = fileURLToPath(new URL('../../src/checks', import.meta.url));
 const NOREPLY = { name: 'ana-dev', email: '1+ana-dev@users.noreply.github.com' };
 const ADDRESS = `ana.dev@${'mail'}.test`;
 const OTHER = `other@${'mail'}.test`;
@@ -31,6 +32,10 @@ function git(dir, args) {
 function commitFile(dir, name, content, identity = NOREPLY) {
   writeFileSync(join(dir, name), content);
   git(dir, ['add', name]);
+  commitStaged(dir, 'add file', identity);
+}
+
+function commitStaged(dir, message, identity = NOREPLY) {
   git(dir, [
     '-c',
     `user.name=${identity.name}`,
@@ -38,7 +43,7 @@ function commitFile(dir, name, content, identity = NOREPLY) {
     `user.email=${identity.email}`,
     'commit',
     '-m',
-    'add file',
+    message,
   ]);
 }
 
@@ -53,12 +58,40 @@ function withRepo(run) {
 }
 
 function runPrivacy(dir, args, extraEnv = {}) {
-  return spawnSync(process.execPath, [SCRIPT, ...args], {
+  return runScript(SCRIPT, dir, args, extraEnv);
+}
+
+function runScript(script, dir, args, extraEnv = {}) {
+  return spawnSync(process.execPath, [script, ...args], {
     cwd: dir,
     env: childEnv(extraEnv),
     encoding: 'utf8',
     windowsHide: true,
   });
+}
+
+function configFile(name, content) {
+  const path = join(CONFIG_DIR, name);
+  writeFileSync(path, content);
+  return path;
+}
+
+function withLinkedChecks(scriptName, run) {
+  const root = mkdtempSync(join(tmpdir(), 'privacy-linked-'));
+  const link = join(root, 'link');
+  try {
+    cpSync(CHECKS_DIR, join(root, 'real'), { recursive: true });
+    writeFileSync(join(root, 'real', 'package.json'), '{ "type": "module" }\n');
+    symlinkSync(join(root, 'real'), link, 'junction');
+    run(join(link, scriptName));
+  } finally {
+    removeLink(link);
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function removeLink(link) {
+  if (existsSync(link)) unlinkSync(link);
 }
 
 test('a missing private list exits 2 with the message', () =>
@@ -150,3 +183,62 @@ test('a refused identity email is never printed by the script', () =>
     assert.doesNotMatch(result.stdout, /@mail/);
     assert.doesNotMatch(result.stdout + result.stderr, /ana\.dev/);
   }));
+
+test('the owner login comes from the origin remote', () =>
+  withRepo((dir) => {
+    git(dir, ['remote', 'add', 'origin', 'https://github.com/ana-dev/software-factory.git']);
+    commitFile(dir, 'notes.txt', 'made by ana-dev\n');
+    const hit = runPrivacy(dir, [], { PRIVATE_TERMS: 'quokka' });
+    assert.equal(hit.status, 1);
+    assert.match(hit.stdout, /: P5$/m);
+    commitFile(dir, 'notes.txt', 'see github.com/ana-dev/software-factory\n');
+    const clean = runPrivacy(dir, [], { PRIVATE_TERMS: 'quokka' });
+    assert.equal(clean.status, 0);
+    assert.match(clean.stdout.trim(), OK_LINE);
+  }));
+
+test('the private terms are read from a file', () =>
+  withRepo((dir) => {
+    commitFile(dir, 'notes.txt', 'quokka\n');
+    const termsFile = configFile('private-terms.txt', '\nquokka\n');
+    const result = runPrivacy(dir, [], { PRIVATE_TERMS_FILE: termsFile });
+    assert.equal(result.status, 1);
+    assert.match(result.stdout, /notes\.txt:1: P1 #1$/m);
+    assert.doesNotMatch(result.stdout, /quokka/i);
+  }));
+
+test('the identity allow-list is read from a file', () =>
+  withRepo((dir) => {
+    commitFile(dir, 'README.md', 'hello\n', { name: 'ana', email: ADDRESS });
+    const allowFile = configFile('identity-emails.txt', `${ADDRESS}\n`);
+    const allowed = runPrivacy(dir, ['--history'], { PRIVATE_TERMS: 'quokka', IDENTITY_EMAILS_FILE: allowFile });
+    assert.equal(allowed.status, 0);
+    assert.match(allowed.stdout.trim(), OK_LINE);
+    const refused = runPrivacy(dir, ['--history'], { PRIVATE_TERMS: 'quokka' });
+    assert.equal(refused.status, 1);
+    assert.match(refused.stdout, /^commit [0-9a-f]{7} author: P7$/m);
+  }));
+
+test('a range with a hit fails and a bad range stops the check', () =>
+  withRepo((dir) => {
+    commitFile(dir, 'README.md', 'hello\n');
+    const base = git(dir, ['rev-parse', 'HEAD']).toString('utf8').trim();
+    commitFile(dir, 'notes.txt', 'quokka\n');
+    git(dir, ['rm', 'notes.txt']);
+    commitStaged(dir, 'remove file');
+    const hit = runPrivacy(dir, ['--range', `${base}..HEAD`], { PRIVATE_TERMS: 'quokka' });
+    assert.equal(hit.status, 1);
+    assert.match(hit.stdout, /notes\.txt:1: P1 #1$/m);
+    const bad = runPrivacy(dir, ['--range', 'no-such-ref..HEAD'], { PRIVATE_TERMS: 'quokka' });
+    assert.equal(bad.status, 2);
+    assert.doesNotMatch(bad.stdout, /OK/);
+  }));
+
+test('the privacy check runs through a linked folder', () =>
+  withLinkedChecks('privacy.js', (script) =>
+    withRepo((dir) => {
+      commitFile(dir, 'notes.txt', 'quokka\n');
+      const result = runScript(script, dir, [], { PRIVATE_TERMS: 'quokka' });
+      assert.equal(result.status, 1);
+      assert.match(result.stdout, /^privacy: FAILED$/m);
+    })));

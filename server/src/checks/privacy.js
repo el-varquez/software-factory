@@ -1,6 +1,5 @@
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { githubTexts } from './github-sources.js';
 import { historyTexts, rangeTexts, treeTexts } from './git-sources.js';
@@ -212,10 +211,4 @@ function runTool(tool, args, encoding) {
   });
 }
 
-function isRunAsScript() {
-  return process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
-}
-
-if (isRunAsScript()) {
-  main(process.argv.slice(2), process.env);
-}
+main(process.argv.slice(2), process.env);

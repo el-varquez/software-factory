@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 const ROOT_FILES = ['.gitignore', '.gitattributes', 'LICENSE', 'README.md', 'package.json', 'package-lock.json'];
 const ROOT_FOLDERS = ['.github', 'client', 'server'];
@@ -63,7 +64,10 @@ function runLayoutCheck() {
 }
 
 function isRunAsScript() {
-  return process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href;
+  return (
+    process.argv[1] !== undefined &&
+    realpathSync.native(process.argv[1]) === realpathSync.native(fileURLToPath(import.meta.url))
+  );
 }
 
 if (isRunAsScript()) {
