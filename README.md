@@ -16,13 +16,13 @@ flowchart TD
     You([You])
     Merged([Merged])
 
-    subgraph Planning
+    subgraph planning[" "]
         Adviser -.-> PlanBuilder[plan-builder]
     end
-    subgraph Building
+    subgraph building[" "]
         Workers -.-> Builder[builder]
     end
-    subgraph Reviewing
+    subgraph reviewing[" "]
         Reviewer -.-> PrReviewer[pr-reviewer]
     end
 
