@@ -185,6 +185,7 @@ describe('setup fixes and questions', { concurrency: 4 }, () => {
 
   test('--yes, --dry-run and a pipe offer nothing', async () => {
     const box = await sandboxOf({ gitIdentity: false, vars: NO_SIGN_IN_VARS });
+    await assertFakeToolchain(box.env);
     const answers = ['y', 'y', 'y', 'y', 'Ana', 'y'];
     const cases = [
       { argv: ['--projects', box.projects, '--yes', '--user-name', 'Ana'], isTerminal: true },
