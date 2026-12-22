@@ -1,0 +1,4 @@
+node_modules/
+*.log
+server/plugin/software-factory-board/.claude-plugin/types/
+.DS_Store
