@@ -29,8 +29,8 @@
 - Failed CI: a CI failure after that goes back to the worker, and the Reviewer checks only that fix.
 - Green CI: at least two minutes after the PR is marked ready, `gh pr checks <n> -R <owner>/<repo>` shows for the reviewed head that every check has finished, none has failed or been cancelled, and at least one of them built or tested the code. A run that finished green at that head while the PR was a draft counts.
 - Not CI: a check that was skipped, or one that does not build or test the code, such as a secret scanner.
-- No CI: when no check for that head builds or tests the code, the Reviewer asks the worker to run the repo's full tests at that head and list each command with its result in the PR body, and merges on PASS when all of them passed and no other check has failed.
-- No tests either: the Reviewer merges on PASS when no check has failed, and says so when it tells the Orchestrator about the merge.
+- No CI: when, at least two minutes after the PR is marked ready, no check for that head builds or tests the code, the Reviewer asks the worker to run the repo's full tests at that head and list each command with its result in the PR body, and merges on PASS when all of them passed and no other check has failed or been cancelled.
+- No tests either: after the same two minutes, the Reviewer merges on PASS when no check has failed or been cancelled, and says so when it tells the Orchestrator about the merge.
 - Merge: on PASS, once every check has finished and the Green CI, No CI or No tests either rule is met, the Reviewer checks that the head is still the reviewed commit, or that commit plus a CI fix it has checked. It then merges at the reviewed head with `gh pr merge <n> -R <owner>/<repo> --merge`, and tells the Orchestrator and the worker.
 - Blocked merge: if branch protection blocks a merge, the Reviewer reports it to the Orchestrator and never forces it.
 - Branches: branches are never deleted, merged or not, unless {{userName}} says so.

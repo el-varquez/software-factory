@@ -40,8 +40,9 @@ const CI_RULES = [
   '- Green CI: at least two minutes after the PR is marked ready, `gh pr checks <n> -R <owner>/<repo>` shows',
   'every check has finished, none has failed or been cancelled, and at least one of them built or tested the code.',
   '- Not CI: a check that was skipped, or one that does not build or test the code',
-  '- No CI: when no check for that head builds or tests the code',
-  '- No tests either: the Reviewer merges on PASS when no check has failed',
+  '- No CI: when, at least two minutes after the PR is marked ready, no check for that head builds or tests the code',
+  'and merges on PASS when all of them passed and no other check has failed or been cancelled.',
+  '- No tests either: after the same two minutes, the Reviewer merges on PASS when no check has failed or been cancelled',
 ];
 const MODEL_WORDS = ['opus', 'sonnet', 'haiku'];
 const REMOVED_ITEMS = [

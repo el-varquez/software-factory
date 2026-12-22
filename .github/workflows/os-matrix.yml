@@ -31,3 +31,16 @@ jobs:
         run: npm ci
       - name: Run the tests
         run: npm test
+      - name: Install tmux
+        if: runner.os == 'macOS'
+        run: brew install tmux
+      - name: Run the tmux smoke test
+        if: runner.os == 'macOS'
+        env:
+          TMUX_SMOKE: "1"
+        run: node --test server/tests/setup/tmux-smoke.test.js
+      - name: Check that the Terminal scripts compile
+        if: runner.os == 'macOS'
+        env:
+          OSACOMPILE: "1"
+        run: node --test server/tests/launch/applescript-compile.test.js
