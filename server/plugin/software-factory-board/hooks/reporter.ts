@@ -24,7 +24,7 @@ async function whoAmI($: EngineInterface): Promise<Me> {
   if (me && now - me.checkedAt < NAME_TTL_MS) return me
   const factory = await readFactory($)
   const id = me?.id ?? (await $.session.id())
-  const name = factory ? await laneNameOf($, factory.lanes, id, me?.name ?? null) : null
+  const name = factory ? await laneNameOf($, factory.lanes, id, me?.name ?? null) : me?.name ?? null
   me = { factory, id, name, checkedAt: now, awaitsReply: me?.awaitsReply ?? false }
   return me
 }

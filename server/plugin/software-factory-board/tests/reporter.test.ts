@@ -106,6 +106,9 @@ function aWorkerSession(on: On, options: SessionOptions = {}) {
   on('prompt.attachment', (_$, e) => ({ text: e.text }))
   return {
     laneFile: (path = LANE_FILE) => JSON.parse(files[asWritten(path)]!) as Lane,
+    writeConfig: (text: string) => {
+      files[`${FACTORY}/config.json`] = text
+    },
     writes,
     logs,
     clock,
@@ -496,6 +499,34 @@ test('a failed registry read after a rename keeps the new name', async ($, on) =
   await $.tool.call({ tool: 'Bash', command: 'git status', description: 'Show working tree status' })
   expect(session.writes).toEqual([WORKER_1_FILE, LANE_FILE])
 
+  listing = () => {
+    throw new Error('registry unavailable')
+  }
+  session.clock.now += 31_000
+  await $.tool.call({ tool: 'Bash', command: 'git status', description: 'Show working tree status' })
+
+  expect(session.writes).toEqual([WORKER_1_FILE, LANE_FILE, LANE_FILE])
+  expect(session.laneFile(LANE_FILE)).toMatchObject({ name: 'Worker-2' })
+})
+
+test("a config that can't be read for a while does not make a renamed session forget its name", async ($, on) => {
+  let listing: () => RegistryRow[] = () => [{ ...WORKER_ROW, name: 'Worker-1' }]
+  const session = aWorkerSession(on, { env: { ...FACTORY_ENV, FACTORY_LANE: 'Worker-1' }, registry: () => listing() })
+
+  await $.tool.call({ tool: 'Bash', command: 'git status', description: 'Show working tree status' })
+  expect(session.writes).toEqual([WORKER_1_FILE])
+
+  listing = () => [{ ...WORKER_ROW, name: 'Worker-2' }]
+  session.clock.now += 31_000
+  await $.tool.call({ tool: 'Bash', command: 'git status', description: 'Show working tree status' })
+  expect(session.writes).toEqual([WORKER_1_FILE, LANE_FILE])
+
+  session.writeConfig('{')
+  session.clock.now += 31_000
+  await $.tool.call({ tool: 'Bash', command: 'git status', description: 'Show working tree status' })
+  expect(session.writes).toEqual([WORKER_1_FILE, LANE_FILE])
+
+  session.writeConfig(FACTORY_CONFIG)
   listing = () => {
     throw new Error('registry unavailable')
   }
