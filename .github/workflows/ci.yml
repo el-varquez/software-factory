@@ -65,3 +65,28 @@ jobs:
         run: npm run check:privacy -- --tree
       - name: Run the tests
         run: npm test
+
+  plugin:
+    if: "github.event_name == 'push' || github.event.pull_request.draft == false"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Claude Code 2.1.337
+        run: npm install -g @anthropic-ai/claude-code@2.1.337
+      - name: Check the Claude Code version
+        run: claude --version | grep -E '^2\.1\.337( |$)'
+      - name: Validate the plugin
+        run: npm run validate:plugin
+      - name: Test the plugin
+        run: npm run test:plugin
+      - name: Check that Claude Code discovers the plugin copy
+        env:
+          PLUGIN_PROOF: '1'
+        run: node --test server/tests/plugin/skills-dir.test.js
