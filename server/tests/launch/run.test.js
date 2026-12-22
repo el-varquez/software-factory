@@ -14,6 +14,7 @@ const projectsFolder = path.join(os.tmpdir(), 'My Projects');
 const cloneDir = path.join(os.tmpdir(), 'My Clone');
 const OK = Object.freeze({ code: 0, stdout: '' });
 const FAILED = Object.freeze({ code: 1, stdout: '' });
+const BARE_WORD = /^[A-Za-z0-9._-]+$/;
 const TMUX_FREE = Object.freeze({
   'tmux -V': { code: 0, stdout: 'tmux 3.4\n' },
   'tmux has-session -t software-factory': { code: 1, stdout: '' },
@@ -79,6 +80,14 @@ function argsOf(calls) {
   return calls.map((call) => call.args);
 }
 
+function singleQuoted(text) {
+  return `'${text.replaceAll("'", "'\\''")}'`;
+}
+
+function quotedWord(word) {
+  return BARE_WORD.test(word) ? word : singleQuoted(word);
+}
+
 test('dry run prints and runs nothing', async () => {
   const cases = [
     ['terminal', 'win32', 'wt.exe'],
@@ -93,6 +102,42 @@ test('dry run prints and runs nothing', async () => {
     assert.deepEqual(calls, []);
     assert.equal(lines[0].split(' ')[0], firstWord);
   }
+});
+
+test('a tmux dry run prints every command as it would run', async () => {
+  const config = defaultConfig();
+  const layout = layoutOf(config);
+  const expected = tmuxCommandsOf(layout.sessions, layout).map(
+    (argv) => `tmux ${argv.map(quotedWord).join(' ')}`,
+  );
+  const { code, calls, lines } = await launchWith('tmux', {
+    platform: 'darwin',
+    dryRun: true,
+    config,
+  });
+  assert.equal(code, 0);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(lines, expected);
+  assert.equal(
+    lines[0],
+    `tmux new-session -d -s software-factory -n sessions -x 200 -y 60 -c '${projectsFolder}' -e 'FACTORY_LANE=Orchestrator' 'claude --name Orchestrator --model sonnet --effort medium'`,
+  );
+});
+
+test('a Terminal dry run prints every osascript line quoted for the shell', async () => {
+  const config = defaultConfig();
+  const layout = layoutOf(config);
+  const expected = appleScriptLinesOf(layout.sessions, layout).map(
+    (script) => `osascript -e ${singleQuoted(script)}`,
+  );
+  const { code, calls, lines } = await launchWith('terminal', {
+    platform: 'darwin',
+    dryRun: true,
+    config,
+  });
+  assert.equal(code, 0);
+  assert.deepEqual(calls, []);
+  assert.deepEqual(lines, expected);
 });
 
 test('windows terminal runs wt.exe with the verbatim line', async () => {

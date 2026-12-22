@@ -8,6 +8,7 @@ import { defaultConfigOf } from '../../src/config/defaults.js';
 import { configPathOf, configTextOf, loadConfig } from '../../src/config/load.js';
 
 const MAIN_PATH = path.join(import.meta.dirname, '..', '..', 'src', 'launch', 'main.js');
+const CLONE_ROOT = path.join(import.meta.dirname, '..', '..', '..');
 const USAGE = 'Usage: npm run launch -- --projects <dir> --target <terminal|tmux|desktop> [--dry-run]\n';
 const IS_WINDOWS = process.platform === 'win32';
 const IS_MAC = process.platform === 'darwin';
@@ -54,6 +55,12 @@ async function writeValidConfig(folder) {
   await writeConfigText(folder, configTextOf(config));
 }
 
+function boardStartOf(cloneRoot) {
+  return IS_WINDOWS
+    ? `nt --title Board --suppressApplicationTitle -d "${cloneRoot}" cmd.exe`
+    : `cd '\\''${cloneRoot}'\\'' && node server/src/board/main.js`;
+}
+
 test('a dry run prints the launch commands', { skip: !IS_WINDOWS && !IS_MAC }, async () => {
   const projectsFolder = path.join(root, 'My Projects');
   await writeValidConfig(projectsFolder);
@@ -62,6 +69,7 @@ test('a dry run prints the launch commands', { skip: !IS_WINDOWS && !IS_MAC }, a
   ]);
   assert.equal(code, 0);
   assert.ok(stdout.includes(IS_WINDOWS ? 'wt.exe -w new' : 'osascript -e'), stdout);
+  assert.ok(stdout.includes(boardStartOf(CLONE_ROOT)), stdout);
   assert.deepEqual(await readdir(fakeHome), []);
 });
 

@@ -59,6 +59,15 @@ test('every session carries its model and effort', () => {
   assert.ok(!line.includes('CLAUDE_CODE_EFFORT_LEVEL'));
 });
 
+test('the first two panes have the exact form', () => {
+  const folder = windowsPathOf(projectsFolder);
+  const [orchestrator, adviser] = lineFor(projectsFolder).split(' ; ');
+  assert.deepEqual([orchestrator, adviser], [
+    `-w new --title Orchestrator --suppressApplicationTitle -d "${folder}" cmd.exe /s /k "set FACTORY_LANE=Orchestrator&& claude --name Orchestrator --model sonnet --effort medium"`,
+    `sp -V -s 0.3 --title Adviser --suppressApplicationTitle -d "${folder}" cmd.exe /s /k "set FACTORY_LANE=Adviser&& claude --name Adviser --model opus --effort medium"`,
+  ]);
+});
+
 test('the right column holds the others top to bottom', () => {
   const line = lineFor(projectsFolder);
   assert.deepEqual(titlesOf(line), [...sessionNames, 'Board']);
