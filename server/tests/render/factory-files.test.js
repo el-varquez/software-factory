@@ -36,6 +36,13 @@ const MODEL_RULES = [
   'lookups run on modelg.',
   'raise a docs-only reviewer to modele,',
 ];
+const CI_RULES = [
+  '- Green CI: at least two minutes after the PR is marked ready, `gh pr checks <n> -R <owner>/<repo>` shows',
+  'every check has finished, none has failed or been cancelled, and at least one of them built or tested the code.',
+  '- Not CI: a check that was skipped, or one that does not build or test the code',
+  '- No CI: when no check for that head builds or tests the code',
+  '- No tests either: the Reviewer merges on PASS when no check has failed',
+];
 const MODEL_WORDS = ['opus', 'sonnet', 'haiku'];
 const REMOVED_ITEMS = [
   'design reference',
@@ -277,10 +284,9 @@ test('the rules hold today\'s subagent rules', async () => {
   assertHolds(textAt(files, PLAN_BUILDER_PATH), 'fixes only those gaps', PLAN_BUILDER_PATH);
 });
 
-test('workflow.md says how a PR merges without CI', async () => {
-  const files = await factoryFilesOf(configOf());
-  const workflow = textAt(files, WORKFLOW_PATH);
-  for (const fragment of ['gh pr checks', 'no CI']) {
+test('workflow.md says what counts as green CI and how a PR merges without it', async () => {
+  const workflow = textAt(await factoryFilesOf(configOf()), WORKFLOW_PATH);
+  for (const fragment of CI_RULES) {
     assertHolds(workflow, fragment, WORKFLOW_PATH);
   }
 });

@@ -25,12 +25,13 @@
 - Review request: the worker messages the Reviewer with the PR number, title, plan path and Critical gaps.
 - Review: every PR is reviewed as a draft, before its CI runs, against the Spec section of its plan file, and never against the plan's other sections or the worker's summary. The Reviewer releases one reviewer per open PR and gives the verdict itself.
 - Fix round: CHANGES go to the worker, who fixes them on the same draft. A fresh reviewer checks the fix. After that first fix round, only a Critical finding holds the merge. Other findings go to the Adviser as follow-ups.
-- Pass: on PASS the Reviewer marks the draft ready, which runs its CI once, and watches that run until it ends. When it ends green, the Reviewer merges without waiting to be asked.
+- Pass: on PASS the Reviewer marks the draft ready, which runs its CI once, and watches until every check has finished. When the Green CI rule below is met, the Reviewer merges without waiting to be asked.
 - Failed CI: a CI failure after that goes back to the worker, and the Reviewer checks only that fix.
-- Earlier green run: a check run that is already green at the reviewed head counts as its CI.
-- No CI: when `gh pr checks <n> -R <owner>/<repo>` shows no check for the reviewed head two minutes after the PR is marked ready, the repo has no CI for it. The Reviewer asks the worker to run the repo's full tests at that head, and to list each command with its result in the PR body. The Reviewer merges on PASS when all of them passed.
-- No tests: when the repo has no tests either, the Reviewer merges on PASS, and says so when it tells the Orchestrator about the merge.
-- Merge: on PASS with green CI, or as the No CI and No tests rules allow, the Reviewer checks that the head is still the reviewed commit, or that commit plus a CI fix it has checked. It then merges at the reviewed head with `gh pr merge <n> -R <owner>/<repo> --merge`, and tells the Orchestrator and the worker.
+- Green CI: at least two minutes after the PR is marked ready, `gh pr checks <n> -R <owner>/<repo>` shows for the reviewed head that every check has finished, none has failed or been cancelled, and at least one of them built or tested the code. A run that finished green at that head while the PR was a draft counts.
+- Not CI: a check that was skipped, or one that does not build or test the code, such as a secret scanner.
+- No CI: when no check for that head builds or tests the code, the Reviewer asks the worker to run the repo's full tests at that head and list each command with its result in the PR body, and merges on PASS when all of them passed and no other check has failed.
+- No tests either: the Reviewer merges on PASS when no check has failed, and says so when it tells the Orchestrator about the merge.
+- Merge: on PASS, once every check has finished and the Green CI, No CI or No tests either rule is met, the Reviewer checks that the head is still the reviewed commit, or that commit plus a CI fix it has checked. It then merges at the reviewed head with `gh pr merge <n> -R <owner>/<repo> --merge`, and tells the Orchestrator and the worker.
 - Blocked merge: if branch protection blocks a merge, the Reviewer reports it to the Orchestrator and never forces it.
 - Branches: branches are never deleted, merged or not, unless {{userName}} says so.
 - After merge: the Reviewer watches what the merge sets off on `{{mainBranch}}`, and tells the Orchestrator if any of it fails.
