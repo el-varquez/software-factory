@@ -286,7 +286,7 @@ test('the pane draws again only when what it shows changes', async () => {
   const later = NOW + 3_000
 
   expect(drawsAgain(drawn, readAgainAt(later), later)).toBe(false)
-  expect(drawsAgain(drawn, readAgainAt(later, { lanes: [{ ...QUIET.lanes[0]!, task: 'Close checks' }, QUIET.lanes[1]!] }), later)).toBe(true)
+  expect(drawsAgain(drawn, readAgainAt(later, { lanes: [{ ...QUIET.lanes[0]!, task: 'add the search box' }, QUIET.lanes[1]!] }), later)).toBe(true)
   expect(drawsAgain(drawn, readAgainAt(later, { github: { ...BOARD.github!, prs: BOARD.github!.prs.filter(pr => pr.number !== 27) } }), later)).toBe(true)
   expect(drawsAgain(drawn, readAgainAt(later, { ramMb: 3000 }), later)).toBe(true)
   expect(drawsAgain(null, QUIET, NOW)).toBe(true)
@@ -494,4 +494,30 @@ test('/factory reads the config each time it opens', async ($, on) => {
   expect((await configured.find({ type: 'Text', text: /^REVIEWER$/ }))?.text).toBe('REVIEWER')
   expect(await configured.find({ type: 'Text', text: /^FACTORY_DIR/ })).toBe(undefined)
   await configured.unmount()
+})
+
+test("asks GitHub about the config's repos and the sprint's", async ($, on) => {
+  const calls: string[][] = []
+  const sprint = { name: 'Example sprint', pieces: [{ name: 'Search', wave: 1, repo: 'acme/api', branch: 'feat/search' }] }
+  processAnswering(on, { platform: 'macos' }, { FACTORY_DIR }, { [CONFIG_PATH]: CONFIG, [`${FACTORY_DIR}/sprint.json`]: JSON.stringify(sprint) }, calls)
+  const clock = mock.clock(on)
+
+  await $.command.run(OPEN_BOARD)
+  await clock.settle()
+
+  expect(calls.filter(argv => argv.includes('open')).map(argv => argv[argv.indexOf('--repo') + 1])).toEqual(['acme/web', 'acme/api'])
+})
+
+test('the lanes are known at session start, before /factory runs', async ($, on) => {
+  processAnswering(on, { platform: 'macos' }, { FACTORY_DIR }, { [CONFIG_PATH]: CONFIG })
+  on('session.id', () => ({ value: 'session-1' }))
+  on('session.start', (_$, e) => ({ cwd: e.cwd }))
+  on('command.register', () => ({ value: { command: 'factory' } }))
+  mock.clock(on)
+
+  await $.session.start({ cwd: 'C:/work', surface: 'terminal', isInteractive: true })
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /^WORKER-1$/ }))?.text).toBe('WORKER-1')
+  expect((await ui.find({ type: 'Text', text: /^REVIEWER$/ }))?.text).toBe('REVIEWER')
+  await ui.unmount()
 })

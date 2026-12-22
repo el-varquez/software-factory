@@ -191,9 +191,9 @@ test("another session's message leaves the task line as it was", async ($, on) =
 test('a message from the person becomes the task line', async ($, on) => {
   const { laneFile } = aWorkerSession(on)
 
-  await $.prompt.submit({ text: 'add the login page\nwith the search box', wait: false, origin: { kind: 'composer' } })
+  await $.prompt.submit({ text: 'add the search box\nwith its tests', wait: false, origin: { kind: 'composer' } })
 
-  expect(laneFile().task).toBe('add the login page')
+  expect(laneFile().task).toBe('add the search box')
 })
 
 test('writes whom a message went to and when, never its text', async ($, on) => {
