@@ -75,16 +75,21 @@ test("finds a lane's open PR by its branch, then by number and repo, then by a n
   expect(prOf(undefined, both)).toBe(undefined)
 })
 
-test("calls a lane's PR gone only when no open PR has its number", async () => {
+test("calls a lane's PR gone only when its repo was read and no open PR has its number", async () => {
   const both = [open(WEB, 25, 'feat/a'), open(API, 25, 'feat/b')]
+  const github = { repos: [WEB, API, DOCS], prs: both }
   const writtenBeforeRepos: Lane = { name: 'Worker-2', state: 'busy', task: '', now: '', branch: '', pr: 25, ctx: null, lastSeen: 0 }
-  expect(prGone(laneWith({ pr: 25 }), both)).toBe(false)
-  expect(prGone(laneWith({ pr: 25, prRepo: DOCS }), both)).toBe(true)
-  expect(prGone(laneWith({ pr: 31 }), both)).toBe(true)
-  expect(prGone(laneWith({}), both)).toBe(false)
-  expect(prGone(writtenBeforeRepos, both)).toBe(false)
+  expect(prGone(laneWith({ pr: 25 }), github)).toBe(false)
+  expect(prGone(laneWith({ pr: 25, prRepo: WEB }), github)).toBe(false)
+  expect(prGone(laneWith({ pr: 25, prRepo: DOCS }), github)).toBe(true)
+  expect(prGone(laneWith({ pr: 31 }), github)).toBe(false)
+  expect(prGone(laneWith({ pr: 31, prRepo: WEB }), github)).toBe(true)
+  expect(prGone(laneWith({ pr: 31, prRepo: WEB }), { repos: [API], prs: both })).toBe(false)
+  expect(prGone(laneWith({ pr: 31, prRepo: WEB }), { repos: [], prs: [] })).toBe(false)
+  expect(prGone(laneWith({}), github)).toBe(false)
+  expect(prGone(writtenBeforeRepos, github)).toBe(false)
   expect(prOf(writtenBeforeRepos, [both[0]!])).toEqual(both[0])
-  expect(prGone(undefined, both)).toBe(false)
+  expect(prGone(undefined, github)).toBe(false)
 })
 
 test('a lane is busy, waiting, silent or offline by the registry and its file', async () => {

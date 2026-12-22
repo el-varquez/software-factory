@@ -1,6 +1,6 @@
 import type { EngineInterface } from 'claude-code'
 
-import type { Lane, LaneName, PullRequest, Registered } from '../types'
+import type { GitHub, Lane, LaneName, PullRequest, Registered } from '../types'
 import type { Factory } from './factory'
 
 export const SILENT_MS = 10 * 60 * 1000
@@ -83,7 +83,8 @@ export function prOf(lane: Lane | undefined, prs: readonly PullRequest[]): PullR
   return lane.prRepo || sameNumber.length === 1 ? sameNumber[0] : undefined
 }
 
-export const prGone = (lane: Lane | undefined, prs: readonly PullRequest[]) => lane?.pr != null && !prs.some(hasNumberOf(lane))
+export const prGone = (lane: Lane | undefined, github: Pick<GitHub, 'repos' | 'prs'>) =>
+  lane?.pr != null && !!lane.prRepo && github.repos.includes(lane.prRepo) && !github.prs.some(hasNumberOf(lane))
 
 export const asksQuestion = (text: string) => stripTags(text).split('\n').some(line => /\?\s*\**\s*$/.test(line.trim()))
 

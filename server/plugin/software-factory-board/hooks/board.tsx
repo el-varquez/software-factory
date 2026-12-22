@@ -59,7 +59,7 @@ export async function fetchGitHub($: EngineInterface, repos: readonly string[]):
     prs.push(...open)
     merged.push(...done)
   }
-  return { prs, merged, checkedAt: await $.clock.now() }
+  return { repos: [...repos], prs, merged, checkedAt: await $.clock.now() }
 }
 
 export function reposOf(factory: Factory, sprint: SprintFile): string[] {
@@ -87,7 +87,7 @@ export function changes(before: Board, after: Board, at: number): RecentEvent[] 
   if (before.github && after.github) {
     const stillOpen = after.github.prs
     for (const pr of before.github.prs) {
-      if (!stillOpen.some(p => p.repo === pr.repo && p.number === pr.number)) say('GitHub', `${repoShort(pr.repo)} #${pr.number} merged or closed`)
+      if (after.github.repos.includes(pr.repo) && !stillOpen.some(p => p.repo === pr.repo && p.number === pr.number)) say('GitHub', `${repoShort(pr.repo)} #${pr.number} merged or closed`)
     }
   }
   return events
@@ -223,7 +223,7 @@ function laneCardOf(name: LaneName, state: Board, now: number): LaneCard {
     background: [...shownSubagents.map(subagent => subagentLine(subagent, now)), ...shownTasks.map(task => backgroundLine(task, now))],
     pr: number ? `PR #${number}` : 'no PR',
     prState: pr ? (pr.isDraft ? 'draft' : 'open') : null,
-    gone: prs ? prGone(lane, prs) : false,
+    gone: state.github ? prGone(lane, state.github) : false,
     ctx: lane?.ctx != null ? `ctx ${lane.ctx}%` : '',
   }
 }

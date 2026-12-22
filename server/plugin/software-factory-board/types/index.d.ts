@@ -34,7 +34,7 @@ export type Registered = {
 
 export type PullRequest = { repo: string; number: number; title: string; branch: string; isDraft: boolean }
 
-export type GitHub = { prs: PullRequest[]; merged: PrRef[]; checkedAt: number }
+export type GitHub = { repos: string[]; prs: PullRequest[]; merged: PrRef[]; checkedAt: number }
 
 export type RecentEvent = { at: number; lane: string; text: string }
 

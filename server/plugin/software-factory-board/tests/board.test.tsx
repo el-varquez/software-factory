@@ -53,6 +53,7 @@ const BOARD: Board = {
     { sessionId: 'session-3', name: 'Worker-3', status: 'idle', updatedAt: NOW - 5000 },
   ],
   github: {
+    repos: REPOS,
     prs: [
       { repo: 'acme/web', number: 57, title: LOGIN_TITLE, branch: 'feat/login-page', isDraft: false },
       { repo: 'acme/web', number: 58, title: LONG_TITLE, branch: 'feat/long', isDraft: false },
@@ -200,6 +201,19 @@ test('Recent names a new PR, a question, and a PR that left the open list with i
   ])
 })
 
+test("a lane's PR reads merged or closed only when its repo was read", async () => {
+  const goneWith = (repos: string[]) => paneOf({ ...BOARD, github: { ...BOARD.github!, repos, prs: [] } }, NOW).lanes.find(lane => lane.name === 'Worker-2')?.gone
+
+  expect(goneWith(['acme/web'])).toBe(true)
+  expect(goneWith([])).toBe(false)
+})
+
+test('Recent says nothing about a PR whose repo is no longer read', async () => {
+  const after: Board = { ...BOARD, github: { ...BOARD.github!, repos: ['acme/api'], prs: BOARD.github!.prs.filter(pr => pr.repo === 'acme/api') } }
+
+  expect(changes(BOARD, after, NOW)).toEqual([])
+})
+
 test('reads the open PRs of the given repos, in repo order and then by number', async () => {
   const engine = githubAnswering(repo => {
     if (repo === 'acme/web') return listed([{ number: 57, title: 'feat: add the login page', headRefName: 'feat/login-page', isDraft: false }, { number: 53, title: 'feat: Profile', headRefName: 'feat/profile', isDraft: false }])
@@ -223,7 +237,7 @@ test("reads no PRs at all when one repo can't be read", async () => {
   )
 
   expect(await fetchGitHub(engine, REPOS)).toBe(null)
-  expect(await fetchGitHub(githubAnswering(() => listed([])), REPOS)).toEqual({ prs: [], merged: [], checkedAt: NOW })
+  expect(await fetchGitHub(githubAnswering(() => listed([])), REPOS)).toEqual({ repos: REPOS, prs: [], merged: [], checkedAt: NOW })
 })
 
 test('reads the merged PRs of the given repos with their branches, through the arguments the terminal uses', async () => {
