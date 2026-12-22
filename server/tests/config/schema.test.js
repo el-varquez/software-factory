@@ -106,3 +106,37 @@ test('projectsFolder must be the folder the config sits in', () => {
   assert.equal(errors.length, 1, JSON.stringify(errors));
   assert.ok(errors[0].startsWith('projectsFolder:'), errors[0]);
 });
+
+test('the error texts setup shows are exact', () => {
+  const modelNameText =
+    'use opus, sonnet, haiku or a full model id (letters, digits and . _ - [ ])';
+  const modelAliasText = 'use a model alias such as sonnet, not a full id';
+  const effortText = 'use low, medium, high, xhigh or max';
+  const unknownKeyText = 'not a known key';
+  const cases = [
+    ['models.builder', (c) => { c.models.builder = 'has space'; }, modelNameText],
+    [
+      'models.sessions.workers.model',
+      (c) => { c.models.sessions.workers.model = null; },
+      modelNameText,
+    ],
+    ['models.builderFix', (c) => { c.models.builderFix = 'opus[1m]'; }, modelAliasText],
+    ['models.builderEffort', (c) => { c.models.builderEffort = 'huge'; }, effortText],
+    [
+      'models.sessions.reviewer.effort',
+      (c) => { c.models.sessions.reviewer.effort = 'huge'; },
+      effortText,
+    ],
+    ['extra', (c) => { c.extra = true; }, unknownKeyText],
+    ['models.other', (c) => { c.models.other = 'x'; }, unknownKeyText],
+    [
+      'models.sessions.workers.speed',
+      (c) => { c.models.sessions.workers.speed = 'fast'; },
+      unknownKeyText,
+    ],
+  ];
+  for (const [keyPath, change, text] of cases) {
+    const errors = validateConfig(configWith(change));
+    assert.deepEqual(errors, [`${keyPath}: ${text}`], `${keyPath}: ${JSON.stringify(errors)}`);
+  }
+});
