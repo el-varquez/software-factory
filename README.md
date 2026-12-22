@@ -225,9 +225,9 @@ A message from a session in another class is held. Desktop cannot show the appro
 
 ## Remove it
 
-1. Delete the factory's own files: `<projects>/.claude/factory/`, the three agent files `plan-builder.md`, `builder.md` and `pr-reviewer.md` in `<projects>/.claude/agents/`, and `<projects>/.claude/skills/software-factory-board/`.
+1. Delete the factory's own files: `factory.md`, `sessions.md`, `workflow.md`, `critical.md` and `subagents.md` in `<projects>/.claude/factory/` (delete the folder too if it is then empty), the three agent files `plan-builder.md`, `builder.md` and `pr-reviewer.md` in `<projects>/.claude/agents/`, and `<projects>/.claude/skills/software-factory-board/`.
 2. Take the import line out of `<projects>/CLAUDE.md`, and take `FACTORY_DIR` out of `env` in `<projects>/.claude/settings.json`.
-3. Copy back the files you had before setup, if any. For each one, your copy is in the oldest folder of `<projects>/.factory/backups/` that holds it. Later backups hold the factory's version. For example, your own `builder.md` goes back to `<projects>/.claude/agents/`. Do not copy back `CLAUDE.md` or `settings.json`: setup only added a line or a value to them, and step 2 took it out.
+3. Copy back the files you had before setup, if any. For each one, your copy is in the oldest folder of `<projects>/.factory/backups/` that holds it. A later backup holds whatever was there before that run. Usually that is the factory's version, perhaps with your own later changes. For example, your own `builder.md` goes back to `<projects>/.claude/agents/`. Do not copy back `CLAUDE.md` or `settings.json`: setup only added a line or a value to them, and step 2 took it out.
 4. Delete `<projects>/.factory/` last, because it holds the only backups.
 5. Delete `<projects>/plans/` only if you do not want its plan files.
 
