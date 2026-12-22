@@ -1,0 +1,7 @@
+{
+  "name": "software-factory-board",
+  "version": "0.1.0",
+  "description": "A live board of the factory's sessions beside the Orchestrator's chat: each lane's state, task, PR and context, the open PRs of the watched repos, and the sprint and the slot.",
+  "author": { "name": "software-factory contributors" },
+  "types": "./types/index.d.ts"
+}
