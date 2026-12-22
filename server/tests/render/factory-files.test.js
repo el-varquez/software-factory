@@ -309,6 +309,17 @@ test('agent frontmatter carries the config', async () => {
   assert.equal(frontmatterOf(textAt(await factoryFilesOf(lowEffort), BUILDER_PATH)).effort, 'low');
 });
 
+test('plan-builder.md names each model in its place', async () => {
+  const planBuilder = textAt(await factoryFilesOf(modelConfig()), PLAN_BUILDER_PATH);
+  assert.equal(frontmatterOf(planBuilder).model, 'modela');
+  for (const fragment of [
+    'every slice goes to a `builder` on modelc at low effort',
+    "The PR's reviewer runs on modele, or on modelf for a docs-only PR.",
+  ]) {
+    assertHolds(planBuilder, fragment, PLAN_BUILDER_PATH);
+  }
+});
+
 test('a changed config changes the files', async () => {
   const sessions = textAt(await factoryFilesOf(configOf(['A'])), SESSIONS_PATH);
   assertHolds(sessions, 'claude --name A --model', SESSIONS_PATH);
