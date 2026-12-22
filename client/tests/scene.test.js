@@ -126,7 +126,7 @@ test('a held slot is cut by CSS at 280 px, not by an inline style', () => {
 
 test('the header carries the one-line class, with the slot free or held long with two queued', () => {
   const held = viewWith(draft => {
-    draft.status[0] = { label: 'Slot', value: 'Worker-2 · Board page: node --test red/green per step, then the look in Chrome', tone: 'plain' }
+    draft.status[0] = { label: 'Slot', value: 'Worker-2 · Settings page: run every test of the page, then check it in two window sizes', tone: 'plain' }
     draft.status[1] = { label: 'Queue', value: 'Worker-1, Worker-3', tone: 'plain' }
   })
   for (const view of [MOCK_VIEW, held]) {

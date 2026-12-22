@@ -84,11 +84,11 @@ test("a silent session's age is alert and every other is quiet; the age is the t
 
 test('a lane with an open PR shows #number and its short title', () => {
   const lanes = [lane('Worker-1', { view: 'busy', task: 'Search', branch: 'feat/search' })]
-  const open = [pr(117, 'feat/search', 'feat(search): Global search, with filters')]
+  const open = [pr(117, 'feat/search', 'feat(search): Search form, with filters')]
 
   const view = viewOf(dataOf({ lanes, github: github(open) }), NOW)
 
-  assert.equal(sessionOf(view, 'Worker-1').line, '#117 Global search')
+  assert.equal(sessionOf(view, 'Worker-1').line, '#117 Search form')
 })
 
 test('a lane whose PR is among the merged ones shows #number merged, and an open PR wins over it', () => {
@@ -427,15 +427,15 @@ test('no pr-reviewer and no message between the Reviewer and a worker gives revi
 
 test('a working session shows its current step on its row; thinking or idle shows its task', () => {
   const lanes = [
-    lane('Worker-2', { view: 'busy', task: 'x7k2m9q4d', now: 'Re-run the four modules\' browser checks' }),
-    lane('Worker-3', { view: 'busy', task: 'Build Reports', now: 'thinking' }),
+    lane('Worker-2', { view: 'busy', task: 'x7k2m9q4d', now: 'Run the page checks again' }),
+    lane('Worker-3', { view: 'busy', task: 'Build the search form', now: 'thinking' }),
     lane('Worker-1', { view: 'idle', task: 'Publish the page', now: 'done' }),
   ]
 
   const view = viewOf(dataOf({ lanes }), NOW)
 
-  assert.equal(sessionOf(view, 'Worker-2').line, 'Re-run the four modules\' browser checks')
-  assert.equal(sessionOf(view, 'Worker-3').line, 'Build Reports')
+  assert.equal(sessionOf(view, 'Worker-2').line, 'Run the page checks again')
+  assert.equal(sessionOf(view, 'Worker-3').line, 'Build the search form')
   assert.equal(sessionOf(view, 'Worker-1').line, 'Publish the page')
 })
 

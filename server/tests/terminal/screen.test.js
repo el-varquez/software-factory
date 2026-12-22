@@ -88,12 +88,12 @@ function mockupData() {
       }),
       lane('Worker-3', { view: 'idle', task: 'Dependabot PR #54 in api, checked', now: 'turn complete', ctx: 22, lastSeen: NOW - 9 * MINUTE }),
       lane('Reviewer', {
-        task: 'Reviewing #69 at 3c1e9a2',
+        task: 'Reviewing #69 at a1b2c3d',
         now: 'waiting on its reviewer',
         pr: 69,
         prRepo: WEB,
         ctx: 57,
-        subagents: [subagent('pr-reviewer', modelId('opus'), '#69 at 3c1e9a2', NOW - 5 * MINUTE)],
+        subagents: [subagent('pr-reviewer', modelId('opus'), '#69 at a1b2c3d', NOW - 5 * MINUTE)],
       }),
     ],
     status: {
@@ -260,7 +260,7 @@ const SAMPLE = [
   `  ${BOTTOM}  ${BOTTOM}  ${BOTTOM}   │ ✓  Pages for documents${sp(4)}merged #61${sp(16)}w2   │`,
   `  ${WORKER_2_TOP}  ${TOP}  ${TOP}   │ ✓  Order search${sp(11)}merged #62${sp(16)}w3   │`,
   `  │ ● Worker-2${sp(25)}busy │  │ ○ Worker-3${sp(25)}idle │  │ ● Reviewer${sp(25)}busy │   │ ✓  Customer orders${sp(8)}merged #63${sp(16)}w3   │`,
-  `  │ P8 Dashboard · slice A${sp(18)}│  │ Dependabot PR #54 in api, checked${sp(7)}│  │ Reviewing #69 at 3c1e9a2${sp(16)}│   │ ✓  Settings${sp(15)}merged #64${sp(16)}w3   │`,
+  `  │ P8 Dashboard · slice A${sp(18)}│  │ Dependabot PR #54 in api, checked${sp(7)}│  │ Reviewing #69 at a1b2c3d${sp(16)}│   │ ✓  Settings${sp(15)}merged #64${sp(16)}w3   │`,
   `  │ now vitest dashboard.db.test.ts${sp(9)}│  │ now done${sp(32)}│  │ now waiting on its reviewer${sp(13)}│   │ ◐  Login${sp(18)}in review #69${sp(13)}w4   │`,
   `  │ feat/dashboa…  #70 draft${sp(3)}ctx 35%  now │  │ —  —${sp(21)}ctx 22%  9 min │  │ —  #69 draft${sp(15)}ctx 57%  now │   │ ◐  Dashboard${sp(14)}in review #70${sp(13)}w4   │`,
   `  ${DASHES}  ${DASHES}  ${DASHES}   │ ○  Account reset${sp(10)}waiting${sp(19)}w5   │`,
@@ -889,14 +889,14 @@ const leftColumnOf = line => line.slice(0, 105).trimEnd()
 
 test('a pr-reviewer line names the PR it reviews by number and short title, from the repo its what names when two share the number', () => {
   const data = mockupData()
-  data.github.open.push(openPr(API, 69, 'fix: Invite list, without email'))
+  data.github.open.push(openPr(API, 69, 'fix: Contact form, without email'))
   laneNamed(data, 'Reviewer').subagents = [
     subagent('pr-reviewer', modelId('opus'), 'Review api PR #69', NOW - 5 * MINUTE),
     subagent('pr-reviewer', modelId('opus'), 'Review web PR #70', NOW - 3 * MINUTE),
   ]
   const lines = rowsOf(data)
 
-  assert.ok(hasLine(lines, '↳ pr-reviewer Opus #69 (Invite list) 5 min'))
+  assert.ok(hasLine(lines, '↳ pr-reviewer Opus #69 (Contact form) 5 min'))
   assert.ok(hasLine(lines, '↳ pr-reviewer Opus #70 (Dashboard) 3 min'))
 })
 
