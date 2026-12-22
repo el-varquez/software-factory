@@ -1,7 +1,7 @@
 import { expect, mock, test } from 'claude-code/testing'
 import type { EngineInterface, On, ProcessRunResult } from 'claude-code'
 
-import type { BackgroundTask, Board, Piece, SprintFile, StatusFile, Subagent } from '../types'
+import type { BackgroundTask, Board, GitHub, Lane, Piece, SprintFile, StatusFile, Subagent } from '../types'
 import type { Factory } from '../hooks/factory'
 import { changes, drawsAgain, fetchGitHub, paneOf, reposOf } from '../hooks/board'
 import { mergedArgs } from '../hooks/sprint'
@@ -201,11 +201,59 @@ test('Recent names a new PR, a question, and a PR that left the open list with i
   ])
 })
 
-test("a lane's PR reads merged or closed only when its repo was read", async () => {
-  const goneWith = (repos: string[]) => paneOf({ ...BOARD, github: { ...BOARD.github!, repos, prs: [] } }, NOW).lanes.find(lane => lane.name === 'Worker-2')?.gone
+const workerTwoCard = (laneFields: Partial<Lane>, githubFields: Partial<GitHub>) =>
+  paneOf(
+    {
+      ...BOARD,
+      lanes: BOARD.lanes.map(lane => (lane.name === 'Worker-2' ? { ...lane, ...laneFields } : lane)),
+      github: { ...BOARD.github!, ...githubFields },
+    },
+    NOW,
+  ).lanes.find(lane => lane.name === 'Worker-2')
 
-  expect(goneWith(['acme/web'])).toBe(true)
-  expect(goneWith([])).toBe(false)
+test('a PR in neither the open nor the merged list shows its number and no label', async () => {
+  const card = workerTwoCard({}, { prs: [], merged: [] })
+
+  expect(card?.pr).toBe('PR #57')
+  expect(card?.prState).toBe(null)
+  expect(card?.merged).toBe(false)
+})
+
+test('a merged PR shows merged', async ($, on) => {
+  const merged = [{ repo: 'acme/web', number: 57, branch: 'feat/login-page' }]
+  const card = workerTwoCard({}, { prs: [], merged })
+
+  expect(card?.pr).toBe('PR #57')
+  expect(card?.prState).toBe(null)
+  expect(card?.merged).toBe(true)
+
+  on('state.get', () => ({ value: { value: { ...BOARD, github: { ...BOARD.github!, prs: [], merged } }, version: 1 } }))
+  on('clock.now', () => ({ value: NOW }))
+  const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+  expect((await ui.find({ type: 'Text', text: /^merged$/ }))?.text).toBe('merged')
+  expect(await ui.find({ type: 'Text', text: /merged or closed/ })).toBe(undefined)
+  await ui.unmount()
+})
+
+test('the same number merged in another repo shows no label', async () => {
+  const card = workerTwoCard({}, { prs: [], merged: [{ repo: 'acme/api', number: 57, branch: 'feat/login-page' }] })
+
+  expect(card?.merged).toBe(false)
+})
+
+test('a merged PR whose repo the lane does not know shows no label', async () => {
+  const card = workerTwoCard({ prRepo: null }, { prs: [], merged: [{ repo: 'acme/web', number: 57, branch: 'feat/login-page' }] })
+
+  expect(card?.pr).toBe('PR #57')
+  expect(card?.merged).toBe(false)
+})
+
+test('a lane whose branch has an open PR shows that one, not the merged PR it recorded', async () => {
+  const card = workerTwoCard({ pr: 53 }, {})
+
+  expect(card?.pr).toBe('PR #57')
+  expect(card?.prState).toBe('open')
+  expect(card?.merged).toBe(false)
 })
 
 test('Recent says nothing about a PR whose repo is no longer read', async () => {

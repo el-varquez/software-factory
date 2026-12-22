@@ -3,11 +3,10 @@ import type { EngineInterface } from 'claude-code'
 
 import type { Factory } from '../hooks/factory'
 import type { BackgroundTask, Lane, PullRequest, Registered, Subagent } from '../types'
-import { BACKGROUND_STALE_MS, SILENT_MS, asksQuestion, branchIn, briefOf, isLane, laneAddressed, laneFile, prGone, prIn, prOf, readLanes, readRegistry, repoShort, runningStepOf, viewOf } from '../hooks/lanes'
+import { BACKGROUND_STALE_MS, SILENT_MS, asksQuestion, branchIn, briefOf, isLane, laneAddressed, laneFile, prIn, prMerged, prOf, readLanes, readRegistry, repoShort, runningStepOf, viewOf } from '../hooks/lanes'
 
 const WEB = 'acme/web'
 const API = 'acme/api'
-const DOCS = 'acme/docs'
 const ROSTER = ['Orchestrator', 'Adviser', 'Worker-1', 'Reviewer']
 const NOW = 1_800_000_000_000
 
@@ -75,21 +74,18 @@ test("finds a lane's open PR by its branch, then by number and repo, then by a n
   expect(prOf(undefined, both)).toBe(undefined)
 })
 
-test("calls a lane's PR gone only when its repo was read and no open PR has its number", async () => {
+test("calls a lane's PR merged only when GitHub lists its repo and number as merged", async () => {
   const both = [open(WEB, 25, 'feat/a'), open(API, 25, 'feat/b')]
-  const github = { repos: [WEB, API, DOCS], prs: both }
+  const merged = [{ repo: WEB, number: 25, branch: 'feat/a' }]
   const writtenBeforeRepos: Lane = { name: 'Worker-2', state: 'busy', task: '', now: '', branch: '', pr: 25, ctx: null, lastSeen: 0 }
-  expect(prGone(laneWith({ pr: 25 }), github)).toBe(false)
-  expect(prGone(laneWith({ pr: 25, prRepo: WEB }), github)).toBe(false)
-  expect(prGone(laneWith({ pr: 25, prRepo: DOCS }), github)).toBe(true)
-  expect(prGone(laneWith({ pr: 31 }), github)).toBe(false)
-  expect(prGone(laneWith({ pr: 31, prRepo: WEB }), github)).toBe(true)
-  expect(prGone(laneWith({ pr: 31, prRepo: WEB }), { repos: [API], prs: both })).toBe(false)
-  expect(prGone(laneWith({ pr: 31, prRepo: WEB }), { repos: [], prs: [] })).toBe(false)
-  expect(prGone(laneWith({}), github)).toBe(false)
-  expect(prGone(writtenBeforeRepos, github)).toBe(false)
+  expect(prMerged(laneWith({ pr: 25, prRepo: WEB }), merged)).toBe(true)
+  expect(prMerged(laneWith({ pr: 25, prRepo: API }), merged)).toBe(false)
+  expect(prMerged(laneWith({ pr: 31, prRepo: WEB }), merged)).toBe(false)
+  expect(prMerged(laneWith({ pr: 25 }), merged)).toBe(false)
+  expect(prMerged(writtenBeforeRepos, merged)).toBe(false)
+  expect(prMerged(laneWith({}), merged)).toBe(false)
   expect(prOf(writtenBeforeRepos, [both[0]!])).toEqual(both[0])
-  expect(prGone(undefined, github)).toBe(false)
+  expect(prMerged(undefined, merged)).toBe(false)
 })
 
 test('a lane is busy, waiting, silent or offline by the registry and its file', async () => {
