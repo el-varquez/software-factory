@@ -4,7 +4,7 @@ import type { EngineInterface, On, RenderChildren, Timer } from 'claude-code'
 import type { BackgroundTask, Board, GitHub, LaneName, PrRef, PullRequest, RecentEvent, SprintFile, StatusFile, Subagent } from '../types'
 import type { Factory } from './factory'
 import { readFactory } from './factory'
-import { BACKGROUND_STALE_MS, clip, prGone, prOf, readLanes, readRegistry, repoShort, runningStepOf, viewOf } from './lanes'
+import { BACKGROUND_STALE_MS, clip, prMerged, prOf, readLanes, readRegistry, repoShort, runningStepOf, viewOf } from './lanes'
 import type { LaneView } from './lanes'
 import { reportSessionStart } from './reporter'
 import { isStale, readStatus } from './status'
@@ -196,7 +196,7 @@ function slotLines(status: StatusFile, now: number): Line[] {
 
 const headerLines = (state: Board, now: number): Line[] => [...staleLines(state.status, now), ...sprintLines(state), ...slotLines(state.status, now)]
 
-type LaneCard = { name: LaneName; pill: { text: string; color: string }; task: string; step: string; background: Line[]; pr: string; prState: string | null; gone: boolean; ctx: string }
+type LaneCard = { name: LaneName; pill: { text: string; color: string }; task: string; step: string; background: Line[]; pr: string; prState: string | null; merged: boolean; ctx: string }
 
 export type PaneView = { updated: string; header: Line[]; ram: string; lanes: LaneCard[]; prs: string[] | null; recent: string[] }
 
@@ -223,7 +223,7 @@ function laneCardOf(name: LaneName, state: Board, now: number): LaneCard {
     background: [...shownSubagents.map(subagent => subagentLine(subagent, now)), ...shownTasks.map(task => backgroundLine(task, now))],
     pr: number ? `PR #${number}` : 'no PR',
     prState: pr ? (pr.isDraft ? 'draft' : 'open') : null,
-    gone: state.github ? prGone(lane, state.github) : false,
+    merged: state.github ? pr === undefined && prMerged(lane, state.github.merged) : false,
     ctx: lane?.ctx != null ? `ctx ${lane.ctx}%` : '',
   }
 }
@@ -305,7 +305,7 @@ export function registerBoard(on: On) {
             <Box flexDirection="row" gap={1}>
               <Text>{lane.pr}</Text>
               {lane.prState && <Text dimColor>{lane.prState}</Text>}
-              {lane.gone && <Text dimColor>merged or closed</Text>}
+              {lane.merged && <Text dimColor>merged</Text>}
               <Text dimColor>{lane.ctx}</Text>
             </Box>,
           ]),
