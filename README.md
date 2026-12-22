@@ -11,6 +11,31 @@ Software Factory runs a set of Claude Code sessions that plan, build and review 
 
 The work runs in this order: task, plan, build, draft pull request, review, merge. By default each step waits for your go. Say "take the wheel" for a task, and the Adviser runs that task to the end.
 
+```mermaid
+flowchart TD
+    You([You])
+    Merged([Merged])
+
+    subgraph planning[" "]
+        Adviser -.-> PlanBuilder[plan-builder]
+    end
+    subgraph building[" "]
+        Workers -.-> Builder[builder]
+    end
+    subgraph reviewing[" "]
+        Reviewer -.-> PrReviewer[pr-reviewer]
+    end
+
+    You <-->|"tasks, questions, approvals"| Orchestrator
+    Orchestrator -->|"the task, on your go"| Adviser
+    Adviser -->|"the approved plan, on your next go"| Workers
+    Workers -->|"draft pull request"| Reviewer
+    Reviewer -->|"changes to make"| Workers
+    Reviewer -->|"review passed, CI green"| Merged
+```
+
+Dotted lines lead to the subagents a session releases. With "take the wheel", the Adviser does not wait for your next go.
+
 A gap that is not Critical gets a safe default. Only Critical matters reach you. The Critical list is under [The config](#the-config).
 
 Built for the Claude Max and Ultra plans: by default it runs six sessions at once, plus their subagents.
