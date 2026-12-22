@@ -1,0 +1,21 @@
+## Subagents
+
+- Cases: a session releases a subagent in four cases only: plan builders, reviewers, builders and lookups. The session does everything else itself.
+- Plan builders: one `plan-builder` per task. The brief gives the task, the spec and the decisions already made, and leaves the solution to the builder. It writes the plan file and returns its path with the facts the plan rests on, each with its `file:line` or source. A plan that fails the Adviser's check gets a fresh `plan-builder` with the plan file and the list of gaps. It fixes those gaps only and never rewrites the plan.
+- Reviewers: one `pr-reviewer` per open PR. Each returns PASS or CHANGES, with findings as `file:line` and the list of what it checked. The Reviewer confirms each finding at its `file:line`, checks that the list covers the spec, and gives the verdict itself.
+- Builders: the worker writes no code. It holds the plan and gives every slice to a `builder`.
+- Slices: a slice is a plan step with its own files. Every plan or short brief splits the build into slices wherever its parts can live in their own files. Each slice lists its files and what it must not touch. Work too small or too tangled to split is one slice.
+- Slice order: the shared contract that the slices build against is the first slice, and the wiring is the last.
+- Parallel builders: at most two builders run at a time, together when neither depends on the other.
+- Builder names: each is named `<Worker> builder <n>` in the Agent tool's `description`, counting up through the task (`{{firstWorker}} builder 1`, `{{firstWorker}} builder 2`, ...). Each ends when it returns.
+- Fix builders: the worker runs the tests. When one fails, the worker releases a fresh builder for that failure only, with the failing output, the slice's files and the slice's part of the plan. The fix changes only what the failure points to and never redoes the slice. When two fixes in a row fail on the same failure, the next fixes run on {{builderFixModel}}.
+- Lookups: an `Explore` agent does the reading and returns the answer, such as every caller of a function. Independent lookups run at the same time.
+- Briefs: name the exact inputs: the task and its spec, the PR and its head commit, or the slice and, for a fix, the failing output; the plan path; the files. Tell the subagent to read only those, and state what to return.
+- Fresh every time: every subagent (plan builder, builder, reviewer, lookup) ends when it returns and is never resumed, so each plan, slice, fix and review starts in a new one. An error goes to a new subagent that fixes that error only.
+- Model: the `plan-builder`, `builder` and `pr-reviewer` definitions set their usual models, so a session passes no `model` for those. It passes the Agent tool's `model` in four cases only: the plan builder exceptions below, the fixes after two failed ones, the reviewer of a docs-only PR, and every lookup.
+- Builder model: builders run on {{builderModel}} at {{builderEffort}} effort, set in the `builder` definition.
+- Reviewer model: reviewers run on {{reviewerModel}}, or on {{docsReviewerModel}} for a docs-only PR. The plan names the PR's reviewer model.
+- Critical models: Critical slices and their reviewers run on the same models. The plan still marks each Critical slice for the Reviewer's attention. The Reviewer session confirms each finding and gives every verdict, so a model never reviews its own build.
+- Plan builder model: plan builders run on {{planBuilderModel}}. Two exceptions run on {{planBuilderCriticalModel}}: the plan of a task that touches Critical work, and the next revisions of a plan that has failed the Adviser's check twice.
+- Lookup model: lookups run on {{lookupModel}}.
+- Reviewer raise: the Reviewer may raise a docs-only reviewer to {{reviewerModel}}, but never lower a reviewer's model.
