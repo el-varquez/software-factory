@@ -294,6 +294,12 @@ test('a changed config changes the files', async () => {
   assert.ok(!sessions.includes('Worker-1'), `${SESSIONS_PATH} holds no Worker-1`);
 });
 
+test('one worker reads as a sentence', async () => {
+  const sessions = textAt(await factoryFilesOf(configOf(['Solo'])), SESSIONS_PATH);
+  assertHolds(sessions, 'Workers: Solo.', SESSIONS_PATH);
+  assert.ok(!sessions.includes('are the workers'), `${SESSIONS_PATH} holds no "are the workers"`);
+});
+
 test('rendered files pass the privacy rules', async () => {
   for (const file of await factoryFilesOf(configOf())) {
     const hits = scanText({ source: file.path, text: file.text }, { privateTerms: [], login: 'ana-dev' });
