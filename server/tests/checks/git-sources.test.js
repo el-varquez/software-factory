@@ -132,6 +132,32 @@ test('paths are checked', () =>
     assert.deepEqual(hitsOf(tree.texts), [{ source: 'path:quokka.md', line: 1, rule: 'P1', term: 1 }]);
   }));
 
+test('a term in a type change fails the range check', () =>
+  withRepo(async (dir) => {
+    write(dir, 'a.txt', 'fine\n');
+    commit(dir, 'add a');
+    const base = head(dir);
+    writeFileSync(join(dir, 'scratch.txt'), 'quokka');
+    const blob = git(dir, ['hash-object', '-w', 'scratch.txt']).toString().trim();
+    git(dir, ['update-index', '--cacheinfo', `120000,${blob},a.txt`]);
+    commit(dir, 'make a a symlink');
+    const linked = short(head(dir));
+    git(dir, ['add', 'a.txt']);
+    commit(dir, 'restore a');
+    const range = await rangeTexts(runnerIn(dir), `${base}..HEAD`);
+    assert.deepEqual(hitsOf(range.texts), [{ source: `${linked}:a.txt`, line: 1, rule: 'P1', term: 1 }]);
+  }));
+
+test('a submodule path is checked', () =>
+  withRepo(async (dir) => {
+    commit(dir, 'root');
+    const pinned = head(dir);
+    git(dir, ['update-index', '--add', '--cacheinfo', `160000,${pinned},assets/quokka`]);
+    commit(dir, 'add submodule');
+    const tree = await treeTexts(runnerIn(dir));
+    assert.deepEqual(hitsOf(tree.texts), [{ source: 'path:assets/quokka', line: 1, rule: 'P1', term: 1 }]);
+  }));
+
 test('a term added by a merge commit fails the range check', () =>
   withRepo(async (dir) => {
     commit(dir, 'root');

@@ -5,12 +5,10 @@ const COMMIT_TYPE = 'commit';
 const BLOB_TYPE_SUFFIX = ' blob';
 
 export async function treeTexts(git) {
-  const entries = parseTreeListing(await git(['ls-tree', '-r', '-z', 'HEAD'])).filter(
-    ({ type }) => type !== COMMIT_TYPE,
-  );
+  const entries = parseTreeListing(await git(['ls-tree', '-r', '-z', 'HEAD']));
   const read = await readBlobs(
     git,
-    entries.map(({ sha, path }) => ({ sha, path, source: `${shortSha(sha)}:${path}` })),
+    entries.filter(isBlobEntry).map(({ sha, path }) => ({ sha, path, source: `${shortSha(sha)}:${path}` })),
   );
   return {
     texts: [...pathTexts(entries.map(({ path }) => path)), ...read.texts],
@@ -76,6 +74,10 @@ function parseTreeEntry(record) {
   return { type, sha, path: record.slice(tab + 1) };
 }
 
+function isBlobEntry({ type }) {
+  return type !== COMMIT_TYPE;
+}
+
 async function revList(git, args) {
   return splitLines(await git(['rev-list', ...args]));
 }
@@ -113,7 +115,7 @@ async function addedChanges(git, sha) {
     '--no-commit-id',
     '--root',
     '-z',
-    '--diff-filter=AM',
+    '--diff-filter=d',
     sha,
   ]);
   return uniqueChanges(parseDiffTree(output));
