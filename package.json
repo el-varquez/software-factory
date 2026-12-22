@@ -1,0 +1,28 @@
+{
+  "name": "software-factory",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/el-varquez/software-factory.git"
+  },
+  "scripts": {
+    "setup": "node server/src/setup/main.js",
+    "launch": "node server/src/launch/main.js",
+    "page": "node server/src/board/main.js",
+    "board": "node server/src/terminal/main.js",
+    "test": "node --test \"server/tests/**/*.test.js\" \"client/tests/**/*.test.js\"",
+    "test:plugin": "claude plugin test server/plugin/software-factory-board",
+    "validate:plugin": "claude plugin validate server/plugin/software-factory-board",
+    "typecheck": "node server/src/checks/typecheck.js",
+    "check:layout": "node server/src/checks/layout.js",
+    "check:privacy": "node server/src/checks/privacy.js"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3"
+  }
+}
