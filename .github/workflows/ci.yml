@@ -1,0 +1,67 @@
+name: ci
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    if: "github.event_name == 'push' || github.event.pull_request.draft == false"
+    runs-on: ubuntu-latest
+    env:
+      PRIVATE_TERMS: ${{ secrets.PRIVATE_TERMS }}
+      IDENTITY_EMAILS: ${{ secrets.IDENTITY_EMAILS }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm ci
+      - name: Check the layout
+        run: npm run check:layout
+      - name: Require the PRIVATE_TERMS secret
+        if: "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && env.PRIVATE_TERMS == ''"
+        run: |
+          echo "The PRIVATE_TERMS secret is missing."
+          exit 1
+      - name: Privacy check of a pull request from this repository
+        if: "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: npm run check:privacy -- --tree --range "$BASE_SHA..$HEAD_SHA" --pr-text
+      - name: Privacy check of a pull request from another repository
+        if: "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository"
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: npm run check:privacy -- --tree --range "$BASE_SHA..$HEAD_SHA" --pr-text --public-only
+      - name: Privacy check of a push
+        if: "github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'"
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: npm run check:privacy -- --tree --range "$BEFORE_SHA..$AFTER_SHA"
+      - name: Privacy check of a first push
+        if: "github.event_name == 'push' && github.event.before == '0000000000000000000000000000000000000000'"
+        run: npm run check:privacy -- --tree
+      - name: Run the tests
+        run: npm test
